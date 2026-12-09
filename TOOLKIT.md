@@ -386,7 +386,7 @@ Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used t
   (2026-10-25). OpenXR games only.
 
 ### Hand Poser — pose the player's fingers with sliders
-- **Link:** https://github.com/TefMeister/hand-poser-vr (releases; current v0.10)
+- **Link:** https://github.com/TefMeister/hand-poser-vr (releases; current v0.11)
 - **What:** A compact desktop window of joint sliders plus one REFramework script, for RE Engine games. One box
   per finger; move a slider and that joint follows live while the game's animation runs around it. Undo/redo,
   autosave, named builds, one pose per gun, and VR-controller nudges through Window View. The game script loads
