@@ -433,7 +433,7 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   checked on pretend controllers and a test folder, not yet tried in the game or worn.
 
 ### The Optimizer — the best-looking settings a VR game can hold at 72 frames a second
-- **Link:** https://github.com/TefMeister/the-optimizer (releases; current v0.1.2, a test version)
+- **Link:** https://github.com/TefMeister/the-optimizer (releases; current v0.1.3, a test version; tried on a fresh PC by a newcomer)
 - **What:** A desktop window: pick a game and press Start. An AI agent (Claude Code; others untested) launches the
   game, visits its heaviest spots, measures, tunes one setting at a time, proves the result on every spot, leaves
   the best settings in place and closes the game. Every file it changes is backed up; Undo puts them back. Comes with
