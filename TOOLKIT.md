@@ -303,7 +303,8 @@ which screen the game is on. Each game's routes and a `KNOWN.md` of what has bee
 live in [ai-game-control-profiles](https://github.com/TefMeister/ai-game-control-profiles). Python + Pillow.
 Also the `/lanes:menu` command of the Lanes plugin. Since 2026-11-25 it can also drive a game from behind your other
 windows (a kept pretend pad, window messages and pictures of the game's own window), and State-o-matiC names a frozen
-game's known cause with what to do. **Proven on:** routes for twenty-five games so far
+game's known cause with what to do; since 2026-12-11 a game's files can name its "in play" line and its VR
+heartbeat, so a VR game is never called frozen. **Proven on:** routes for twenty-five games so far
 (2026-11-28; driven from behind the other windows on Village, RE2, RE3, RE4, The Darkness and Tale of Two Wastelands), among them Hard Reset, Alice: Madness Returns, Mad Max, Resident Evil Village, The Darkness, Tale of
 Two Wastelands, Condemned 2, Silent Hill 2 (its New Game route checks the screen before each key, since a lost
 Enter once ran the credits) and Resident Evil 4 (2023), the newest (first routes, taught main menu and a first
@@ -373,7 +374,7 @@ scripted sequence on one.
 ## Our apps (each in its own repo)
 
 Desktop apps and layers we built for our own VR work. The helper windows (Hand Freeze, Hand Poser, Grip Zones,
-Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used together from inside the headset.
+Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be used together from inside the headset.
 
 ### Hand Freeze — hold the VR controllers still, in any OpenXR game
 - **Link:** https://github.com/TefMeister/hand-freeze-vr (releases; current v4, the right-stick click)
@@ -383,7 +384,9 @@ Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used t
   the headset; "Buttons too" holds the buttons as well. 32-bit and 64-bit games since v3.1.
 - **Proven on:** the OpenXR Simulator (measured: frozen hands move 0.000 m while the head moves); Visceral RE2
   VR in a real game with buttons held (2026-10-14); the right-stick click worn in Resident Evil Village
-  (2026-10-25). OpenXR games only.
+  (2026-10-25). OpenXR games only. Newer on main, not in a download yet: v6.1 (2026-11-25), one page with the freeze
+  buttons beside the gun's numbered hand spots, and Window View's pointers working while the hands are frozen (not yet
+  worn).
 
 ### Hand Poser — pose the player's fingers with sliders
 - **Link:** https://github.com/TefMeister/hand-poser-vr (releases; current v0.11)
@@ -398,7 +401,8 @@ Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used t
 
 ### Grip Zones — move the places the hand can grip a gun
 - **Link:** https://github.com/TefMeister/grip-zones-vr (releases; current v1.8. Called Grab Zones until 2026-10-27)
-- **What:** A desktop window, for now for Visceral RE8 (Resident Evil Village VR) only: every place the left hand can take hold
+- **What:** A desktop window for Visceral RE8 (Resident Evil Village VR) and, since 2026-11-29, The Darkness VR (it follows
+  whichever game is running and shows only the zones that game names): every place the left hand can take hold
   of a gun (magazine, magazine well, slide, pump, bolt, front grip, shell port) is a zone with sliders for
   position and size, moved live on the gun in the game, per gun or for all guns. One list of the gun's own zones;
   the spheres show by themselves as the left hand comes near. Made to be used inside the headset through Window View.
@@ -418,13 +422,25 @@ Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used t
   slider not yet used in a headset. The knife, medicine and ammo holsters are Andyalpa's, from the RE8 VR work
   Visceral RE8 builds on.
 
-### Gun Poser — aim and move the gun in your hand, per gun
-- **Link:** https://github.com/TefMeister/gun-poser-vr (releases)
+### Weapon Poser — aim, move and size the weapon in your hand, per weapon
+- **Link:** https://github.com/TefMeister/weapon-poser-vr (releases; current v1.1, still called Gun Poser. Called Gun
+  Poser until 2026-12-08)
 - **What:** A small desktop window with six sliders for the gun in the right hand: aim it up or down, left or
   right, roll it, and move it forward, up or sideways in the hand, live in the game; tick ALL GUNS to set what every
   gun starts from. It writes the same numbers as Grip Zones' "gun in the right hand" entry, so the two always agree.
   Made to be used inside the headset through Window View. For now for Visceral RE8 (Resident Evil Village VR) only.
-- **Status:** built and tried on a test folder (2026-10-28); not yet tried in the headset.
+- **Status:** built and tried on a test folder (2026-10-28). Since 2026-12-08 a SIZE slider per weapon (-50 to +50 %),
+  checked on pretend controllers and a test folder, not yet tried in the game or worn.
+
+### The Optimizer — the best-looking settings a VR game can hold at 72 frames a second
+- **Link:** https://github.com/TefMeister/the-optimizer (releases; current v0.1.2, a test version)
+- **What:** A desktop window: pick a game and press Start. An AI agent (Claude Code; others untested) launches the
+  game, visits its heaviest spots, measures, tunes one setting at a time, proves the result on every spot, leaves
+  the best settings in place and closes the game. Every file it changes is backed up; Undo puts them back. Comes with
+  its own frame meter (an OpenXR layer) and one game pack so far.
+- **Proven on:** Silent Hill 2 (the remake, in UEVR), with the pretend headset and once with a real one: two town
+  spots from about 67 to an average of 72 frames a second (2026-11-22). Grew out of a hand-run test on Breath of the
+  Wild (BetterVR) the day before.
 
 ### Animation & Timing — freeze, step and nudge the player's animations
 - **Link:** https://github.com/TefMeister/animation-timing-vr
@@ -432,7 +448,8 @@ Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used t
   holds a joint still; this one works on motion: freeze the animation playing on the player, step it a frame at a
   time, run it in slow motion, turn a joint on top of it and keep that turn on a frame. With Visceral RE8 it also
   edits the mod's own finger movements and timings frame by frame.
-- **Status:** built and checked against a stand-in game and its self-test (2026-11-07); not yet tried on a real game.
+- **Status:** worn in Village (2026-11-24): HOLD A FRAME and the arrows step the LEMI's magazine on its way out;
+  movements picked from numbered boxes, plain words instead of changing numbers. Download v0.5.
 
 ### Window View — your desktop windows inside any OpenXR game
 - **Link:** https://github.com/TefMeister/window-view-vr (releases; current v1.14)
@@ -446,6 +463,8 @@ Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used t
   worn in Resident Evil Village (2026-10-30), less lag in D3D12 games with six windows open. The 1.12 keyboard on
   the OpenXR Simulator with VR Bench's pretend hands: every key typed once and in order, none lost (2026-11-14). v1.14's
   self-test (52 checks) passes; the lasers and two-handed clicks are not yet seen in a headset or the simulator.
+  Newer on main, not in a download yet: 1.15 to 1.17 (2026-11-24), a held window tilts and turns on the right stick,
+  a hand Hand Freeze holds is left to it, and a carried window can no longer fly away (not yet worn).
 
 ### VR Bench — a robot player for VR games
 - **Link:** https://github.com/TefMeister/vr-bench (the layer) · driven by the Lanes plugin's `/lanes:bench`
@@ -461,18 +480,19 @@ Holster Zones, Gun Poser, Animation & Timing, Window View) are made to be used t
   hand), Occlusion Drift (two-handed aim drifting), Flickers (single-frame flashes) and Eye Difference (anything
   drawn differently in the left and the right eye). With the Lanes plugin the test is filmed and each jittery
   second is cut out as frames, and the rider files each report by itself.
-- **Proven on:** 1,029 reports across our VR mods (2026-11-28: 908 Ghost Hand, 121 Camera Jitter), filed by the
+- **Proven on:** 1,532 reports across our VR mods (2026-12-12: 1,221 Ghost Hand, 311 Camera Jitter), filed by the
   rider by itself; Camera Jitter now keeps a knowledge page that boils every session down to a few patterns; Flickers caught every planted flash on the
   simulator; Eye Difference passes its 16 checks on made-up eye pairs.
 
 ### Lanes — the Claude Code plugin all of this runs in
-- **Link:** https://github.com/TefMeister/lanes-plugin (releases; current v0.125.1)
+- **Link:** https://github.com/TefMeister/lanes-plugin (releases; current v0.135.14)
 - **What:** A collection of tools for flat-to-VR AI modding with Claude: skills, helper programs and checks for
   Claude Code that take a flat-screen PC game into VR, from the first look inside the game to the build you wear in
   the headset. Among them: the session lanes, the weekly full scan and tool check, Menu-o-matiC, VR Bench, the
   BeG0nE rider, the Keeper (a second PC or helper session that does the uploading, 0.108.0), the hand-on to a fresh
-  window (`/lanes:next`, 0.118.0) and installers for the apps above (Holster Zones, Gun Poser and Animation & Timing
+  window (`/lanes:next`, 0.118.0) and installers for the apps above (Holster Zones, Weapon Poser and Animation & Timing
   since 0.115.0). It can update itself with no question (the optional `auto_update` extra, 0.117.0). Since 0.120.0
   it runs on one PC as three windows (Developer, Tester, Keeper) with nothing that clashes running twice, and a
-  second PC set up like a stranger's tries each release as a new user would (0.121.0 onward). Its
+  second PC set up like a stranger's tries each release as a new user would (0.121.0 onward). Since 0.135.0 every
+  fault gets a number and an owner, and fix rounds (started only by the person) clear them. Its
   `plugins/lanes/docs/TOOLS.md` lists every outside tool we use, with its maker.
