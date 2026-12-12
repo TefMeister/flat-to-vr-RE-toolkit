@@ -215,4 +215,6 @@ tool it can offer, with its maker; this page keeps to the ones proven on our pro
 
 Un-tested candidates do not go in this file — the whole point of this toolkit is that
 everything in it has been used in anger. Lanes offers more (frame-inspection connectors for PIX and Nsight Graphics, a Unity
-connector and others); they move here once they have earned it.
+connector and others); they move here once they have earned it. Set up on our PC but not proven on a real job yet
+(2026-12-12): Meshy's official MCP server (3D models from text or pictures) and HUNK2's
+[fnv-mcp](https://github.com/HUNK2/fnv-mcp) (a live connector for Fallout: New Vegas, used with Tale of Two Wastelands).
