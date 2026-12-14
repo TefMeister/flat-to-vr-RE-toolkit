@@ -220,6 +220,39 @@ what approach they take, drawn from **publicly available, non-paywalled** inform
 
 ---
 
+## Making assets: pictures, 3D models, rigs and moves (Phase 7)
+
+Free tools that run on our own graphics card (no sign-in, no credits, nothing refused), used first; the paid
+service comes last, only for the step the free ones cannot do. The Lanes plugin installs the picture, 3D, voice and
+sound makers as optional extras (0.136.0), with each one's makers, links and licence.
+
+- **ComfyUI + FLUX.1 schnell: pictures from text.** https://github.com/Comfy-Org/ComfyUI (GPL-3.0, Comfy Org) and
+  https://huggingface.co/black-forest-labs/FLUX.1-schnell (Apache-2.0, Black Forest Labs; what it makes may be used
+  for anything). About 5 seconds a picture once loaded. **Proven on:** Ashes 2063: the reference pictures for the
+  gas cylinders, pickups and props, each picked by Tefa and given an asset ID (2026-12-12 to 12-14). It ignores
+  "no text", so fake lettering turns up on guns.
+- **TRELLIS.2: a picture into a 3D model with colours.** https://github.com/microsoft/TRELLIS.2 (MIT, Microsoft);
+  the Windows code and smaller model from https://github.com/visualbruno/ComfyUI-Trellis2, and GeForce 50-series
+  builds of its parts from https://github.com/MakitaToki/trellis2-blackwell-wheels. About 2 minutes a model on a
+  16 GB card. **Proven on:** Ashes 2063 props and pickups (picture, then TRELLIS.2, then cubes painted from the
+  picture, 2026-12-13 onward). Honest limit: guns came out too dark and magazines bent, so guns still go through Meshy.
+- **SkinTokens: bones and skin weights for a model, automatically.** https://github.com/VAST-AI-Research/SkinTokens
+  (MIT, VAST-AI-Research and Tsinghua University; the successor of UniRig). About a minute a model. **Proven on:**
+  the Ashes 2063 Pitfiend (a four-legged beast) and two human enemies, which then took a walk and recorded moves.
+- **The CMU motion-capture library: recorded human moves.** https://mocap.cs.cmu.edu (2,548 moves, free to use in
+  products; BVH conversion by Bruce Hahne). Our scripts put a move onto any human rig. **Proven on:** the Ashes 2063
+  Outlaw (walk and punch) and Cannibal (walk). Our scripts and moves are in
+  [free-mod-animations](https://github.com/TefMeister/free-mod-animations).
+- **Meshy (paid, last): 3D models, texturing, rigging and moves.** https://www.meshy.ai, with its official Claude
+  connector (see [`SKILLS.md`](SKILLS.md)). It refuses guns from text, and credits run out fast. **Proven on:** the
+  starting models for the Ashes 2063, Hard Reset and Blood guns and the Demonic Donut Destruction models.
+- Set up but **not yet proven on a real job** (2026-12-14): voices from text with Kokoro
+  (https://github.com/hexgrad/kokoro, Apache-2.0) and Chatterbox (https://github.com/resemble-ai/chatterbox, MIT), and
+  sound effects from text with Stable Audio 3 (https://huggingface.co/Comfy-Org/stable-audio-3, Stability AI's
+  community licence: read it before selling anything).
+
+---
+
 ## Utility layer (used throughout)
 
 - **Python 3** — offline capture analysis, image-diffing the autonomous harness's
@@ -246,6 +279,7 @@ what approach they take, drawn from **publicly available, non-paywalled** inform
 | Need to **find the camera matrix** | x64dbg + x64dbg-automate + shader reflection (Phase 3) |
 | Need to **get our code in-process** | Proxy DLL (winmm/dinput8/version), forward all exports |
 | Need to **submit to a headset** | OpenVR/SteamVR or OpenXR (Phase 6) |
+| Need a **picture, 3D model, rig or move** | The free makers first (ComfyUI + FLUX, TRELLIS.2, SkinTokens, CMU moves), Meshy last |
 
 ## Tools we wrote (in `tools/`)
 
@@ -432,15 +466,16 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
 - **Status:** built and tried on a test folder (2026-10-28). Since 2026-12-08 a SIZE slider per weapon (-50 to +50 %),
   checked on pretend controllers and a test folder, not yet tried in the game or worn.
 
-### The Optimizer — the best-looking settings a VR game can hold at 72 frames a second
-- **Link:** https://github.com/TefMeister/the-optimizer (releases; current v0.1.4, a test version; tried twice on a fresh PC by a newcomer)
+### PCVR Performance Optimizer — the best-looking settings a VR game can hold at your headset's frame rate
+- **Link:** https://github.com/TefMeister/pcvr-performance-optimizer (releases; current v0.1.25, 0.x and being built;
+  called The Optimizer until 2026-12-12)
 - **What:** A desktop window: pick a game and press Start. An AI agent (Claude Code; others untested) launches the
   game, visits its heaviest spots, measures, tunes one setting at a time, proves the result on every spot, leaves
   the best settings in place and closes the game. Every file it changes is backed up; Undo puts them back. Comes with
   its own frame meter (an OpenXR layer) and one game pack so far.
 - **Proven on:** Silent Hill 2 (the remake, in UEVR), with the pretend headset and once with a real one: two town
-  spots from about 67 to an average of 72 frames a second (2026-11-22). Grew out of a hand-run test on Breath of the
-  Wild (BetterVR) the day before.
+  spots from about 67 to an average of 72 frames a second (2026-11-22). Since 0.1.22 a guided mode with you at the
+  controls, run on Resident Evil Village (2026-12-12). Grew out of a hand-run test on Breath of the Wild (BetterVR).
 
 ### Animation & Timing — freeze, step and nudge the player's animations
 - **Link:** https://github.com/TefMeister/animation-timing-vr
@@ -470,7 +505,7 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
 - **Link:** https://github.com/TefMeister/vr-bench (the layer) · driven by the Lanes plugin's `/lanes:bench`
 - **What:** An OpenXR layer that gives a game pretend hands, buttons and sticks read from a file, so a VR game
   can be tested and learned with nobody wearing a headset. Paired with the OpenXR-Simulator above for the head.
-- **Status:** the layer works (0.1.1 released; the newest build also answers the short controller paths some
+- **Status:** the layer works (0.1.2 released; the newest build also answers the short controller paths some
   games ask for, such as Resident Evil Village's); the "look at this" chord for a worn headset is still being built.
 
 ### BeG0nE — tools that find and remove VR faults
@@ -480,19 +515,39 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   hand), Occlusion Drift (two-handed aim drifting), Flickers (single-frame flashes) and Eye Difference (anything
   drawn differently in the left and the right eye). With the Lanes plugin the test is filmed and each jittery
   second is cut out as frames, and the rider files each report by itself.
-- **Proven on:** 1,532 reports across our VR mods (2026-12-12: 1,221 Ghost Hand, 311 Camera Jitter), filed by the
+- **Proven on:** 1,628 reports across our VR mods (2026-12-14: 1,269 Ghost Hand, 359 Camera Jitter), filed by the
   rider by itself; Camera Jitter now keeps a knowledge page that boils every session down to a few patterns; Flickers caught every planted flash on the
   simulator; Eye Difference passes its 16 checks on made-up eye pairs.
 
+### Voxel CubeKit — game models built out of little cubes, in Blender
+- **Link:** https://github.com/TefMeister/blender-cubekit (releases; current v0.20.0)
+- **What:** A framework and Blender add-on for pixel-style models made of cubes, like pixel art with depth: cubes in
+  mixed sizes, every number named, stop-motion animation, straight into the game. Turns a Meshy or TRELLIS.2 model
+  into the cube look.
+- **Proven on:** every Ashes 2063 weapon, pickup and prop, the Blood guns and Demonic Donut Destruction.
+
+### Skin Checker — make a Meshy hand bend, and check the bend
+- **Link:** https://github.com/TefMeister/skin-checker (releases; current v0.2.0)
+- **What:** A Blender add-on that rigs a Meshy-made hand or glove so every finger bends, then bends it into a grip,
+  a trigger pose and a fist and marks stretched skin, skin through skin, tears and thin joints in red.
+- **Proven on:** both Hard Reset VR gloves, which bend cleanly in Blender and are in the game.
+
+### free-mod-animations — free moves and the scripts that make them
+- **Link:** https://github.com/TefMeister/free-mod-animations (download the repo; no release needed)
+- **What:** A four-legged beast's walk worked out by maths on the bones (fits any four-legged rig), new looks for a
+  model without rigging it again, and CMU moves put onto your own rigs; with the SkinTokens Windows patch.
+- **Proven on:** the Ashes 2063 Pitfiend's walk (2026-12-13), kept by Tefa.
+
 ### Lanes — the Claude Code plugin all of this runs in
-- **Link:** https://github.com/TefMeister/lanes-plugin (releases; current v0.135.14)
-- **What:** A collection of tools for flat-to-VR AI modding with Claude: skills, helper programs and checks for
-  Claude Code that take a flat-screen PC game into VR, from the first look inside the game to the build you wear in
-  the headset. Among them: the session lanes, the weekly full scan and tool check, Menu-o-matiC, VR Bench, the
+- **Link:** https://github.com/TefMeister/lanes-plugin (releases; current v0.136.2)
+- **What:** Lanes turns Claude Code into a game developer: skills, helper programs and checks for PC VR mods of
+  flat-screen games first (from the first look inside the game to the build you wear in the headset), and for game
+  development in general: 3D models, sounds, voices and animations, made and tested by Claude itself. Among them: the session lanes, the weekly full scan and tool check, Menu-o-matiC, VR Bench, the
   BeG0nE rider, the Keeper (a second PC or helper session that does the uploading, 0.108.0), the hand-on to a fresh
   window (`/lanes:next`, 0.118.0) and installers for the apps above (Holster Zones, Weapon Poser and Animation & Timing
   since 0.115.0). It can update itself with no question (the optional `auto_update` extra, 0.117.0). Since 0.120.0
   it runs on one PC as three windows (Developer, Tester, Keeper) with nothing that clashes running twice, and a
   second PC set up like a stranger's tries each release as a new user would (0.121.0 onward). Since 0.135.0 every
-  fault gets a number and an owner, and fix rounds (started only by the person) clear them. Its
+  fault gets a number and an owner, and fix rounds (started only by the person) clear them. Since 0.136.0 the free
+  local makers above (pictures, 3D models, voices, sound effects) are optional extras. Its
   `plugins/lanes/docs/TOOLS.md` lists every outside tool we use, with its maker.

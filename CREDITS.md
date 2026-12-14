@@ -42,6 +42,17 @@ credited, or ask us to stop" section at the bottom.
 | f4decomp — the shared rebuild of Fallout 4's code; its connector lets Claude take part | the f4decomp project | https://f4decomp.com/agents.md |
 | The "runtime probe" idea behind `tools/openxr-probe/` — replay the exact API sequence a mod depends on and make the answer an exit code. Studied as a technique from `probe/xr_probe.cpp`; our version is written from scratch in Python, no code copied | webhead2oo9 | https://github.com/webhead2oo9/OpenXR-Simulator |
 | pyopenxr — Python bindings for OpenXR, which `tools/openxr-probe/` is built on | Christopher Bruns (cmbruns) and contributors | https://github.com/cmbruns/pyopenxr |
+| ComfyUI — runs the picture and sound models on our own card. GPL-3.0 | Comfy Org and contributors | https://github.com/Comfy-Org/ComfyUI |
+| FLUX.1 schnell — pictures from text. Apache-2.0 | Black Forest Labs | https://huggingface.co/black-forest-labs/FLUX.1-schnell |
+| TRELLIS.2 — a picture into a textured 3D model. MIT | Microsoft | https://github.com/microsoft/TRELLIS.2 |
+| ComfyUI-Trellis2 — the Windows code and smaller model we run TRELLIS.2 from | visualbruno | https://github.com/visualbruno/ComfyUI-Trellis2 |
+| GeForce 50-series builds of TRELLIS.2's parts | MakitaToki | https://github.com/MakitaToki/trellis2-blackwell-wheels |
+| SkinTokens — automatic rigging (successor of UniRig). MIT | VAST-AI-Research and Tsinghua University | https://github.com/VAST-AI-Research/SkinTokens |
+| CMU Graphics Lab Motion Capture Database — "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." | Carnegie Mellon University; BVH conversion by Bruce Hahne | https://mocap.cs.cmu.edu |
+| Kokoro — voices from text. Apache-2.0 | hexgrad | https://github.com/hexgrad/kokoro |
+| Chatterbox — voices from text, or copied from a recording. MIT | Resemble AI | https://github.com/resemble-ai/chatterbox |
+| Stable Audio 3 — sound effects from text. Stability AI community licence | Stability AI | https://huggingface.co/Comfy-Org/stable-audio-3 |
+| Meshy — 3D models, texturing, rigging and moves, with its official Claude connector | Meshy | https://www.meshy.ai |
 | AI development assistance | Claude (Anthropic) | https://www.anthropic.com |
 
 Project lead and author: **TefMeister**.
