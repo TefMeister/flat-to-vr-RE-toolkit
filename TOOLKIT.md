@@ -411,16 +411,16 @@ Desktop apps and layers we built for our own VR work. The helper windows (Hand F
 Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be used together from inside the headset.
 
 ### Hand Freeze — hold the VR controllers still, in any OpenXR game
-- **Link:** https://github.com/TefMeister/hand-freeze-vr (releases; current v4, the right-stick click)
+- **Link:** https://github.com/TefMeister/hand-freeze-vr (releases; current v6.1)
 - **What:** A desktop app plus an OpenXR layer. Freeze the left hand, the right hand or both: after the
   countdown they stay where they were, fixed in the room, while the game runs and the headset tracks. Put the
   controllers down and tune hand poses with the mouse. A right-stick click freezes and unfreezes from inside
   the headset; "Buttons too" holds the buttons as well. 32-bit and 64-bit games since v3.1.
 - **Proven on:** the OpenXR Simulator (measured: frozen hands move 0.000 m while the head moves); Visceral RE2
   VR in a real game with buttons held (2026-10-14); the right-stick click worn in Resident Evil Village
-  (2026-10-25). OpenXR games only. Newer on main, not in a download yet: v6.1 (2026-11-25), one page with the freeze
-  buttons beside the gun's numbered hand spots, and Window View's pointers working while the hands are frozen (not yet
-  worn).
+  (2026-10-25). OpenXR games only. v6 (one page with the freeze buttons beside the gun's numbered hand spots) worn in
+  Village 2026-11-25; v6.1 lets Window View's pointers move while the hands are frozen (checked on the pretend
+  headset, not yet worn). Download v6.1 (2026-12-14).
 
 ### Hand Poser — pose the player's fingers with sliders
 - **Link:** https://github.com/TefMeister/hand-poser-vr (releases; current v0.11)
@@ -434,7 +434,7 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   stick tunes). Inspired by alphaZomega's EMV Engine poser.
 
 ### Grip Zones — move the places the hand can grip a gun
-- **Link:** https://github.com/TefMeister/grip-zones-vr (releases; current v1.8. Called Grab Zones until 2026-10-27)
+- **Link:** https://github.com/TefMeister/grip-zones-vr (releases; current v1.9. Called Grab Zones until 2026-10-27)
 - **What:** A desktop window for Visceral RE8 (Resident Evil Village VR) and, since 2026-11-29, The Darkness VR (it follows
   whichever game is running and shows only the zones that game names): every place the left hand can take hold
   of a gun (magazine, magazine well, slide, pump, bolt, front grip, shell port) is a zone with sliders for
@@ -445,7 +445,7 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   hands' spot numbers.
 
 ### Holster Zones — move the holster spots on the body
-- **Link:** https://github.com/TefMeister/holster-zones-vr (releases; current v1.3)
+- **Link:** https://github.com/TefMeister/holster-zones-vr (releases; current v1.4)
 - **What:** Grip Zones' sister window, for now for Visceral RE8 (Resident Evil Village VR) only: every place on the
   body where a hand takes something (the four quick-slot spots on the shoulders and hips, the knife, the medicine and
   the ammo pouch) is a row with sliders to move it, and the quick-slot spots and (v1.3) the ammo pouch have a size.
@@ -484,10 +484,10 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   time, run it in slow motion, turn a joint on top of it and keep that turn on a frame. With Visceral RE8 it also
   edits the mod's own finger movements and timings frame by frame.
 - **Status:** worn in Village (2026-11-24): HOLD A FRAME and the arrows step the LEMI's magazine on its way out;
-  movements picked from numbered boxes, plain words instead of changing numbers. Download v0.5.
+  movements picked from numbered boxes, plain words instead of changing numbers. Download v0.6 (2026-12-14).
 
 ### Window View — your desktop windows inside any OpenXR game
-- **Link:** https://github.com/TefMeister/window-view-vr (releases; current v1.14)
+- **Link:** https://github.com/TefMeister/window-view-vr (releases; current v1.17)
 - **What:** A desktop app plus an OpenXR layer (D3D11/D3D12, 64-bit and 32-bit games). Any desktop window hangs in
   front of you inside the game, see-through as you like, and can be used with the mouse and keyboard (Page Up /
   Page Down) or the VR controllers while the game only hears the controllers. Since 1.12 a keyboard in the headset
@@ -498,8 +498,8 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   worn in Resident Evil Village (2026-10-30), less lag in D3D12 games with six windows open. The 1.12 keyboard on
   the OpenXR Simulator with VR Bench's pretend hands: every key typed once and in order, none lost (2026-11-14). v1.14's
   self-test (52 checks) passes; the lasers and two-handed clicks are not yet seen in a headset or the simulator.
-  Newer on main, not in a download yet: 1.15 to 1.17 (2026-11-24), a held window tilts and turns on the right stick,
-  a hand Hand Freeze holds is left to it, and a carried window can no longer fly away (not yet worn).
+  1.15 to 1.17 (in the v1.17 download, 2026-12-14): a held window tilts and turns on the right stick, a hand Hand
+  Freeze holds is left to it, and a carried window can no longer fly away; worn in Village 2026-11-24 and 11-25.
 
 ### VR Bench — a robot player for VR games
 - **Link:** https://github.com/TefMeister/vr-bench (the layer) · driven by the Lanes plugin's `/lanes:bench`
