@@ -338,8 +338,8 @@ live in [ai-game-control-profiles](https://github.com/TefMeister/ai-game-control
 Also the `/lanes:menu` command of the Lanes plugin. Since 2026-11-25 it can also drive a game from behind your other
 windows (a kept pretend pad, window messages and pictures of the game's own window), and State-o-matiC names a frozen
 game's known cause with what to do; since 2026-12-11 a game's files can name its "in play" line and its VR
-heartbeat, so a VR game is never called frozen. **Proven on:** routes for twenty-five games so far
-(2026-11-28; driven from behind the other windows on Village, RE2, RE3, RE4, The Darkness and Tale of Two Wastelands), among them Hard Reset, Alice: Madness Returns, Mad Max, Resident Evil Village, The Darkness, Tale of
+heartbeat, so a VR game is never called frozen. **Proven on:** twenty-six games with a folder of routes or
+control notes so far (2026-12-23; driven from behind the other windows on Village, RE2, RE3, RE4, The Darkness and Tale of Two Wastelands), among them Hard Reset, Alice: Madness Returns, Mad Max, Resident Evil Village, The Darkness, Tale of
 Two Wastelands, Condemned 2, Silent Hill 2 (its New Game route checks the screen before each key, since a lost
 Enter once ran the credits) and Resident Evil 4 (2023), the newest (first routes, taught main menu and a first
 walking route, 2026-11-19).
@@ -467,15 +467,17 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   checked on pretend controllers and a test folder, not yet tried in the game or worn.
 
 ### PCVR Performance Optimizer — the best-looking settings a VR game can hold at your headset's frame rate
-- **Link:** https://github.com/TefMeister/pcvr-performance-optimizer (releases; current v0.1.25, 0.x and being built;
+- **Link:** https://github.com/TefMeister/pcvr-performance-optimizer (releases; current v0.1.26, 0.x and being built;
   called The Optimizer until 2026-12-12)
 - **What:** A desktop window: pick a game and press Start. An AI agent (Claude Code; others untested) launches the
   game, visits its heaviest spots, measures, tunes one setting at a time, proves the result on every spot, leaves
   the best settings in place and closes the game. Every file it changes is backed up; Undo puts them back. Comes with
-  its own frame meter (an OpenXR layer) and one game pack so far.
+  its own frame meter (an OpenXR layer) and four game packs so far (Silent Hill 2, Resident Evil Village, The
+  Darkness, Tale of Two Wastelands in VR).
 - **Proven on:** Silent Hill 2 (the remake, in UEVR), with the pretend headset and once with a real one: two town
   spots from about 67 to an average of 72 frames a second (2026-11-22). Since 0.1.22 a guided mode with you at the
-  controls, run on Resident Evil Village (2026-12-12). Grew out of a hand-run test on Breath of the Wild (BetterVR).
+  controls, run on Resident Evil Village (2026-12-12 and 12-14: since
+  0.1.26 it also sets Village's own graphics settings and checks what the game really took). Grew out of a hand-run test on Breath of the Wild (BetterVR).
 
 ### Animation & Timing — freeze, step and nudge the player's animations
 - **Link:** https://github.com/TefMeister/animation-timing-vr
@@ -501,6 +503,15 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   1.15 to 1.17 (in the v1.17 download, 2026-12-14): a held window tilts and turns on the right stick, a hand Hand
   Freeze holds is left to it, and a carried window can no longer fly away; worn in Village 2026-11-24 and 11-25.
 
+### Enhanced VR Presence — one window for hands, guns and reloads (work in progress)
+- **Link:** https://github.com/TefMeister/enhanced-vr-presence (public since 2026-12-23; no download yet, built
+  from source with its `build.bat`)
+- **What:** The helper windows above growing into one app, the same on the desktop and in the headset: a fly
+  camera round the hands and the gun, hands placed by the window instead of a controller, a reload stepped frame
+  by frame on a slider, and a tab for grip zones, hand poses and timings.
+- **Status:** reaches Resident Evil Village, The Darkness, Silent Hill 2, Condemned 2 and Ashes 2063, mostly
+  proven on the pretend headset.
+
 ### VR Bench — a robot player for VR games
 - **Link:** https://github.com/TefMeister/vr-bench (the layer) · driven by the Lanes plugin's `/lanes:bench`
 - **What:** An OpenXR layer that gives a game pretend hands, buttons and sticks read from a file, so a VR game
@@ -515,7 +526,7 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   hand), Occlusion Drift (two-handed aim drifting), Flickers (single-frame flashes) and Eye Difference (anything
   drawn differently in the left and the right eye). With the Lanes plugin the test is filmed and each jittery
   second is cut out as frames, and the rider files each report by itself.
-- **Proven on:** 1,628 reports across our VR mods (2026-12-14: 1,269 Ghost Hand, 359 Camera Jitter), filed by the
+- **Proven on:** 2,043 reports across our VR mods (2026-12-23: 1,551 Ghost Hand, 492 Camera Jitter), filed by the
   rider by itself; Camera Jitter now keeps a knowledge page that boils every session down to a few patterns; Flickers caught every planted flash on the
   simulator; Eye Difference passes its 16 checks on made-up eye pairs.
 
@@ -538,16 +549,24 @@ Holster Zones, Weapon Poser, Animation & Timing, Window View) are made to be use
   model without rigging it again, and CMU moves put onto your own rigs; with the SkinTokens Windows patch.
 - **Proven on:** the Ashes 2063 Pitfiend's walk (2026-12-13), kept by Tefa.
 
+### Terminal themes — looks for Windows Terminal
+- **Link:** https://github.com/TefMeister/terminal-themes (download the repo; no release needed)
+- **What:** Small shaders plus colour schemes that change how the terminal looks: the old green monitor (with the
+  Lanes banner or a starburst), Ocean, Frequency and Halloween. Still versions exist for the green monitor, lighter
+  on the PC. Lanes can put its own look on and take it off again (`/lanes:theme`).
+- **Proven on:** our own Claude Code windows, in daily use.
+
 ### Lanes — the Claude Code plugin all of this runs in
-- **Link:** https://github.com/TefMeister/lanes-plugin (releases; current v0.136.2)
+- **Link:** https://github.com/TefMeister/lanes-plugin (releases; current v0.137.6)
 - **What:** Lanes turns Claude Code into a game developer: skills, helper programs and checks for PC VR mods of
   flat-screen games first (from the first look inside the game to the build you wear in the headset), and for game
-  development in general: 3D models, sounds, voices and animations, made and tested by Claude itself. Among them: the session lanes, the weekly full scan and tool check, Menu-o-matiC, VR Bench, the
-  BeG0nE rider, the Keeper (a second PC or helper session that does the uploading, 0.108.0), the hand-on to a fresh
+  development in general: 3D models, sounds, voices and animations, made and tested by Claude itself. Among them: the session lanes, the full scan and the tool check, Menu-o-matiC, VR Bench, the
+  BeG0nE rider, the Keeper (the window that does the uploading, 0.108.0), the hand-on to a fresh
   window (`/lanes:next`, 0.118.0) and installers for the apps above (Holster Zones, Weapon Poser and Animation & Timing
   since 0.115.0). It can update itself with no question (the optional `auto_update` extra, 0.117.0). Since 0.120.0
-  it runs on one PC as three windows (Developer, Tester, Keeper) with nothing that clashes running twice, and a
-  second PC set up like a stranger's tries each release as a new user would (0.121.0 onward). Since 0.135.0 every
+  it runs on one PC as three windows (Developer, Tester, Keeper) with nothing that clashes running twice. Since
+  0.135.0 every
   fault gets a number and an owner, and fix rounds (started only by the person) clear them. Since 0.136.0 the free
-  local makers above (pictures, 3D models, voices, sound effects) are optional extras. Its
+  local makers above (pictures, 3D models, voices, sound effects) are optional extras, and since 0.137.5 bones and
+  moves for the models too; 0.137.0 brought the side-view rule for pictures that become 3D models. Its
   `plugins/lanes/docs/TOOLS.md` lists every outside tool we use, with its maker.
