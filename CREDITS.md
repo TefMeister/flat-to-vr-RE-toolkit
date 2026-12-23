@@ -40,6 +40,7 @@ credited, or ask us to stop" section at the bottom.
 | UEVR-MCP — the same for Unreal Engine games running UEVR | elliotttate | https://github.com/elliotttate/uevr-mcp |
 | gimp-mcp — lets Claude work inside a running GIMP. GPL-3.0 | maorcc | https://github.com/maorcc/gimp-mcp |
 | f4decomp — the shared rebuild of Fallout 4's code; its connector lets Claude take part | the f4decomp project | https://f4decomp.com/agents.md |
+| fnv-mcp — the live connector for Fallout: New Vegas (built on geck-mcp-nv by 2Shay) | HUNK2 | https://github.com/HUNK2/fnv-mcp |
 | The "runtime probe" idea behind `tools/openxr-probe/` — replay the exact API sequence a mod depends on and make the answer an exit code. Studied as a technique from `probe/xr_probe.cpp`; our version is written from scratch in Python, no code copied | webhead2oo9 | https://github.com/webhead2oo9/OpenXR-Simulator |
 | pyopenxr — Python bindings for OpenXR, which `tools/openxr-probe/` is built on | Christopher Bruns (cmbruns) and contributors | https://github.com/cmbruns/pyopenxr |
 | ComfyUI — runs the picture and sound models on our own card. GPL-3.0 | Comfy Org and contributors | https://github.com/Comfy-Org/ComfyUI |

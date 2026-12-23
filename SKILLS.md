@@ -27,6 +27,7 @@ tool it can offer, with its maker; this page keeps to the ones proven on our pro
 | 10 | gimp-mcp | maorcc | a live GIMP |
 | 11 | f4decomp MCP | the f4decomp project | helping rebuild Fallout 4's code, one function at a time |
 | 12 | Meshy MCP | Meshy | 3D models from text or pictures, made from the session |
+| 13 | fnv-mcp | HUNK2 | inside a running Fallout: New Vegas (Tale of Two Wastelands too) |
 
 ---
 
@@ -89,8 +90,9 @@ tool it can offer, with its maker; this page keeps to the ones proven on our pro
 
 ## 4. Lanes — TefMeister (ours)
 
-- **What:** A growing collection of tools, skills and programs for Claude Code, primarily meant for flat-to-VR video
-  game modding. Named session lanes (`/pd` with nothing running, `/lm` driving the game, `/ms` with you at the
+- **What:** Lanes turns Claude Code into a game developer: skills, helper programs and checks for PC VR mods of
+  flat-screen games first, and for game development in general: 3D models, sounds, voices and animations, made and
+  tested by Claude itself. Named session lanes (`/pd` with nothing running, `/lm` driving the game, `/ms` with you at the
   keyboard, `/gr` and `/sr` research), a shared work board that says what each job needs (no game, the game, the
   headset), the close-out box that says whether everything is on GitHub, Menu-o-matiC and Move-o-matiC for getting
   through a game's menus by themselves, VR Bench and the BeG0nE fault reports for testing VR with nobody in the
@@ -222,6 +224,24 @@ tool it can offer, with its maker; this page keeps to the ones proven on our pro
 
 ---
 
+## 13. fnv-mcp — HUNK2
+
+- **What:** A live connector for Fallout: New Vegas, and so for Tale of Two Wastelands: the session reads the
+  running game (player, quests, records, menus), presses its menu buttons, checks and builds plugins, and undoes its
+  own changes. Built on geck-mcp-nv by 2Shay.
+- **Why we depend on it:** It tests our own character rules for Tale of Two Wastelands in VR with nobody at the
+  keys: a new game started, the level-up and SPECIAL screens worked through and the results read back
+  (2026-12-22, on the pretend headset). Worth knowing: press a menu button by its label, not its name, and the
+  opening film stops it answering for minutes, which is not a freeze.
+- **Repo:** https://github.com/HUNK2/fnv-mcp
+- **Install:** not a package: clone it and follow its
+  [setup guide](https://github.com/HUNK2/fnv-mcp/blob/main/bridge/docs/FNV-MCP-SETUP.md), which registers
+  `python run_mcp.py --project <file>` with Claude Code. Give it its own Mod Organizer profile and saves, so your
+  real playthrough is never touched.
+- **Verify:** `fnv` shows as connected in `claude mcp list`, and `fnv_status` answers, also with the game closed.
+
+---
+
 ## Adding a new skill/plugin to this list
 
 1. Use it on a real task in a real conversion.
@@ -231,7 +251,5 @@ tool it can offer, with its maker; this page keeps to the ones proven on our pro
 
 Un-tested candidates do not go in this file — the whole point of this toolkit is that
 everything in it has been used in anger. Lanes offers more (frame-inspection connectors for PIX and Nsight Graphics, a Unity
-connector and others); they move here once they have earned it. Set up on our PC but not proven on a real job yet
-(2026-12-14): HUNK2's [fnv-mcp](https://github.com/HUNK2/fnv-mcp) (a live connector for Fallout: New Vegas, used with
-Tale of Two Wastelands). The free local makers (pictures, 3D models, rigs, voices, sounds) are programs, not
+connector and others); they move here once they have earned it. The free local makers (pictures, 3D models, rigs, voices, sounds) are programs, not
 connectors: they are in [`TOOLKIT.md`](TOOLKIT.md).
