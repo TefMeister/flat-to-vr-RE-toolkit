@@ -8,8 +8,74 @@ silently ignores it).
 import ctypes
 import ctypes.wintypes as w
 import time
+import os
+import sys
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import hidden  # noqa: E402  the one way Lanes starts a program: never a black window (0.125.1)
 
 u, g = ctypes.windll.user32, ctypes.windll.gdi32
+
+# Backstage (extra `backstage`, PROTOCOL 51, 2026-11-25): the game runs behind your windows (or off the screen). Set by the route runner when
+# the extra is on and the route does not say "backstage": false. Pictures then come from the window itself, keys in
+# "post" routes go without the focus, and a step that needs the real keyboard or mouse says so once per run.
+BACKSTAGE = False
+_said = set()
+_owner = None
+
+
+def _bs():
+    import os
+    import sys
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backstage")
+    if p not in sys.path:
+        sys.path.insert(0, p)
+    import backstage
+    return backstage
+
+
+def _say_once(key, note):
+    if key not in _said:
+        _said.add(key)
+        import json
+        print(json.dumps({"event": "backstage", "note": note}), flush=True)
+
+
+def _ready(hwnd, mouse=False):
+    """Make hwnd ready for one input step. Off: the old way (bring it to the front). Backstage: posted keys need
+    nothing; real keys give the off-screen window the focus for the press; the mouse needs the window on the screen,
+    so it is brought back for that step only (the watcher is told to leave it) and parked again by _done()."""
+    global _target, _owner
+    if not BACKSTAGE:
+        return focus(hwnd)
+    fg = u.GetForegroundWindow()
+    if fg and fg != hwnd:
+        _owner = fg                           # the window you are using: it gets the focus back after the step
+    if not mouse and KEY_MODE == "post":
+        _target = hwnd
+        return True
+    B = _bs()
+    B.hold(B.pid_of_window(hwnd), True)      # the watcher leaves the window and its focus alone for this step
+    if mouse:
+        _say_once("mouse", "this route uses the mouse: the game window comes to the top for each mouse step")
+        if B.place() == B.OFF_SCREEN:
+            B.bring_back(hwnd)
+    else:
+        _say_once("keys", "this route presses real keys: the game window gets the focus for each press (it stays "
+                          "behind your windows); \"key_input\": \"post\" in the route avoids that when the game takes it")
+    return focus(hwnd)
+
+
+def _done(hwnd, mouse=False):
+    """after an input step in Backstage: the focus back to your window, the window off the screen again"""
+    if not BACKSTAGE or (not mouse and KEY_MODE == "post"):
+        return
+    B = _bs()
+    if mouse and B.place() == B.OFF_SCREEN:
+        B.move_away(hwnd)
+    else:
+        B.push_behind(hwnd)
+    B.hold(B.pid_of_window(hwnd), False)
+    B.give_front(_owner) if _owner else None   # your window gets the focus back straight away
 
 
 def make_dpi_aware():
@@ -33,6 +99,34 @@ def make_dpi_aware():
     except (AttributeError, OSError):
         pass
     return None
+
+
+def scaling_hint(hwnd):
+    """0.130.0: a game Windows is scaling (not DPI aware, the screen above 100 %) shows doubled sizes and a picture a
+    quarter wrong (Prototype at 200 %, 2026-12-03). The fix is the game's own HIGHDPIAWARE flag; '' when fine."""
+    try:
+        u = ctypes.windll.user32
+        u.GetWindowDpiAwarenessContext.restype = ctypes.c_void_p
+        ctx = u.GetWindowDpiAwarenessContext(ctypes.c_void_p(hwnd))
+        aware = u.GetAwarenessFromDpiAwarenessContext(ctypes.c_void_p(ctx))
+        u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        old = u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
+        try:
+            mon = u.MonitorFromWindow(ctypes.c_void_p(hwnd), 2)
+            x, y = ctypes.c_uint(), ctypes.c_uint()
+            ctypes.windll.shcore.GetDpiForMonitor(ctypes.c_void_p(mon), 0, ctypes.byref(x), ctypes.byref(y))
+        finally:
+            if old:
+                u.SetThreadDpiAwarenessContext(ctypes.c_void_p(old))
+        pct = round(x.value * 100 / 96)
+    except Exception:  # noqa: BLE001
+        return ""
+    if aware == 0 and pct > 100:
+        return ("Windows is scaling this game (it is not DPI aware and the screen is at %d %%): its window reads %d "
+                "times too big and pictures come out wrong. Give the game's program the HIGHDPIAWARE flag (Properties, "
+                "Compatibility, high-DPI settings, 'Application'; or the registry's AppCompatFlags\\Layers value "
+                "'~ HIGHDPIAWARE'), then check again." % (pct, max(1, round(pct / 100))))
+    return ""
 
 
 def dpi_aware_now():
@@ -74,6 +168,7 @@ KEYS = {
     "numpad3": (0x51, False), "numpad4": (0x4B, False), "numpad5": (0x4C, False),
     "numpad6": (0x4D, False), "numpad7": (0x47, False), "numpad8": (0x48, False), "numpad9": (0x49, False),
     "numpadplus": (0x4E, False), "numpadminus": (0x4A, False), "numpadstar": (0x37, False),
+    "numpaddot": (0x53, False), "numpaddecimal": (0x53, False),   # 0.130.0: Prototype's marker switch is numpad .
     "f1": (0x3B, False), "f2": (0x3C, False), "f3": (0x3D, False), "f4": (0x3E, False),
     "f5": (0x3F, False), "f6": (0x40, False), "f7": (0x41, False), "f8": (0x42, False),
     "f9": (0x43, False), "f10": (0x44, False), "f11": (0x57, False), "f12": (0x58, False),
@@ -151,9 +246,8 @@ def program_path(hwnd):
 
 def running(exe):
     """Process ids of every running program with this file name ("FalloutNV.exe"); tasklist, no extra packages."""
-    import subprocess
     name = exe.replace("/", "\\").rsplit("\\", 1)[-1]
-    r = subprocess.run(["tasklist", "/fi", f"IMAGENAME eq {name}", "/fo", "csv", "/nh"], capture_output=True, text=True)
+    r = hidden.run(["tasklist", "/fi", f"IMAGENAME eq {name}", "/fo", "csv", "/nh"], capture_output=True, text=True)
     pids = []
     for line in r.stdout.splitlines():
         cells = [c.strip('"') for c in line.split('","')]
@@ -273,6 +367,11 @@ def capture(hwnd):
     BitBlt reads the SCREEN, so a covered window would give a picture of whatever covers it. The window is
     brought to the front first, and NotInFront is raised if that fails, rather than returning a wrong picture."""
     from PIL import Image
+    if BACKSTAGE:
+        own = _bs().shot(hwnd)
+        if own is not None:
+            return own
+        _say_once("shot", "the game window gave no picture of its own: it is brought to the front for this one")
     if not focus(hwnd):
         raise NotInFront("the window is not in front; a capture would show another window")
     width, height = client_size(hwnd)
@@ -301,9 +400,19 @@ def capture(hwnd):
         # Claude window; PrintWindow with full content saw the game every time). Only then: PrintWindow can serve a
         # stale frame while a game loads, which is why the screen stays the first choice.
         own = print_window(hwnd, width, height)
-        if own is not None:
+        if own is not None and not all_black(own):
             return own
+        # 0.135.14 (F-367, Build PC 2026-12-11): Windows gave a black picture of its own for a plain test window, and
+        # the screen's picture is the window on top: either would be a WRONG picture, so it is said instead
+        raise NotInFront("the window is covered by an always-on-top window and gives no picture of its own: move "
+                         "or close the window on top")
     return img
+
+
+def all_black(img, threshold=2.0):
+    """a picture with (nearly) nothing in it: what PrintWindow gives when a window will not draw for it"""
+    from PIL import ImageStat
+    return max(ImageStat.Stat(img.convert("RGB").resize((32, 18))).mean) < threshold
 
 
 GA_ROOT = 2
@@ -354,6 +463,8 @@ def print_window(hwnd, width, height):
 # messages, and SendInput never reaches them (Manhunt, 2026-09-11: W by SendInput did nothing straight after a
 # posted W had walked). A route says which with "key_input": "sendinput" (default), "post" or "both".
 KEY_MODE = "sendinput"
+FRONT_CHECK_S = 0.05               # how often a held key looks whether the game is still in front
+HOLD_TRIES = 2                     # how often a hold that lost its window goes on in it again
 _target = None                     # the game window, set by focus(); posted keys go here
 WM_KEYDOWN, WM_KEYUP, MAPVK_VSC_TO_VK_EX = 0x0100, 0x0101, 3
 
@@ -377,6 +488,15 @@ def _send(scan, extended, up):
         _sendinput(scan, extended, up)
     if KEY_MODE in ("post", "both"):
         _post(scan, extended, up)
+
+
+def control_key(game_open, game_in_front):
+    """(count it, keep it from the program) for one of the recorder's own keys (F-629). In the game's window it is the
+    recorder's; with no game open yet, or none any more, it counts too but still reaches the program it was typed in;
+    typed in another window while the game is open it is somebody writing, and none of the recorder's business."""
+    if game_in_front:
+        return True, True
+    return (not game_open), False
 
 
 def click_button(dialog_title, button_text):
@@ -417,9 +537,9 @@ def is_hung(hwnd):
     return bool(u.IsHungAppWindow(hwnd))
 
 
-def click(hwnd, fx, fy, hold_s=KEY_HOLD_S):
+def _click_now(hwnd, fx, fy, hold_s=KEY_HOLD_S):
     """Left-click at a point given as fractions of the window's client area. Only when the window is in front."""
-    if not focus(hwnd):
+    if not _ready(hwnd, mouse=True):
         raise NotInFront("the window is not in front; no click was sent")
     width, height = client_size(hwnd)
     pt = w.POINT(int(fx * width), int(fy * height))
@@ -432,11 +552,11 @@ def click(hwnd, fx, fy, hold_s=KEY_HOLD_S):
         time.sleep(hold_s)
 
 
-def wheel(hwnd, clicks, fx=0.5, fy=0.5):
+def _wheel_now(hwnd, clicks, fx=0.5, fy=0.5):
     """Turn the mouse wheel `clicks` notches (positive = up, negative = down) with the cursor over a point given as
     fractions of the window's client area. Added 2026-11-04 for REFramework's overlay, whose long list scrolls only by
     wheel (the Village route to "Reset scripts" was wheel 10 down, click, 10 down, 6 up, click). Only when in front."""
-    if not focus(hwnd):
+    if not _ready(hwnd, mouse=True):
         raise NotInFront("the window is not in front; the wheel was not turned")
     width, height = client_size(hwnd)
     pt = w.POINT(int(fx * width), int(fy * height))
@@ -450,26 +570,45 @@ def wheel(hwnd, clicks, fx=0.5, fy=0.5):
         time.sleep(0.03)
 
 
-def hold(names, seconds, hwnd):
+def _hold_now(names, seconds, hwnd):
     """Hold several keys down together for `seconds` (walk forward, drive and steer), then let go of all of
     them. Keys are released even if something goes wrong, so a key is never left stuck down."""
     codes = [KEYS[n.lower()] for n in names]
-    if not focus(hwnd):
+    if not _ready(hwnd, mouse=False):
         raise NotInFront("the window is not in front; no key was held")
-    try:
-        for scan, extended in codes:
-            _send(scan, extended, False)
-            time.sleep(0.02)
-        time.sleep(seconds)
-    finally:
-        for scan, extended in reversed(codes):
-            _send(scan, extended, True)
+    left, tries = seconds, 0
+    while True:
+        try:
+            for scan, extended in codes:
+                _send(scan, extended, False)
+                time.sleep(0.02)
+            left = wait_in_front(hwnd, left)
+        finally:
+            for scan, extended in reversed(codes):
+                _send(scan, extended, True)
+        if left <= 0:
+            return
+        tries += 1                                # another window came to the front: the keys are up, now back to the game
+        if tries > HOLD_TRIES or not is_open(hwnd) or not _ready(hwnd, mouse=False):
+            raise NotInFront("another window came to the front while keys were held; they were let go with %.1f s to go" % left)
 
 
-def turn(hwnd, dx, dy):
+def wait_in_front(hwnd, seconds):
+    """Wait, and stop at once when real keys would go to another window (F-629). Returns the seconds still to go."""
+    end = time.time() + seconds
+    while True:
+        left = end - time.time()
+        if left <= 0:
+            return 0.0
+        time.sleep(min(FRONT_CHECK_S, left))
+        if KEY_MODE != "post" and not in_front(hwnd):
+            return max(0.001, end - time.time())
+
+
+def _turn_now(hwnd, dx, dy):
     """Move the mouse by (dx, dy) counts, spread over small steps so the game sees a smooth turn rather than
     one jump. How far a count turns the camera depends on the game and its sensitivity setting."""
-    if not focus(hwnd):
+    if not _ready(hwnd, mouse=True):
         raise NotInFront("the window is not in front; the mouse was not moved")
     steps = max(1, int(max(abs(dx), abs(dy)) / TURN_STEP_COUNTS))
     done_x = done_y = 0
@@ -544,13 +683,49 @@ class NotInFront(RuntimeError):
     """The target window could not be brought to the front, so no key was sent."""
 
 
-def tap(name, hwnd, hold_s=KEY_HOLD_S):
+def _tap_now(name, hwnd, hold_s=KEY_HOLD_S):
     """Press and release one named key in window `hwnd`. Never sends a key unless `hwnd` is in front.
 
     Raises KeyError for an unknown name, NotInFront if the window cannot be brought to the front."""
     scan, extended = KEYS[name.lower()]
-    if not focus(hwnd):
+    if not _ready(hwnd, mouse=False):
         raise NotInFront("the window is not in front; no key was sent")
     _send(scan, extended, False)
     time.sleep(hold_s)
     _send(scan, extended, True)
+
+
+def click(hwnd, fx, fy, hold_s=KEY_HOLD_S):
+    """click, Backstage-aware (see _ready / _done)"""
+    try:
+        return _click_now(hwnd, fx, fy, hold_s)
+    finally:
+        _done(hwnd, mouse=True)
+
+def wheel(hwnd, clicks, fx=0.5, fy=0.5):
+    """wheel, Backstage-aware (see _ready / _done)"""
+    try:
+        return _wheel_now(hwnd, clicks, fx, fy)
+    finally:
+        _done(hwnd, mouse=True)
+
+def hold(names, seconds, hwnd):
+    """hold, Backstage-aware (see _ready / _done)"""
+    try:
+        return _hold_now(names, seconds, hwnd)
+    finally:
+        _done(hwnd, mouse=False)
+
+def turn(hwnd, dx, dy):
+    """turn, Backstage-aware (see _ready / _done)"""
+    try:
+        return _turn_now(hwnd, dx, dy)
+    finally:
+        _done(hwnd, mouse=True)
+
+def tap(name, hwnd, hold_s=KEY_HOLD_S):
+    """tap, Backstage-aware (see _ready / _done)"""
+    try:
+        return _tap_now(name, hwnd, hold_s)
+    finally:
+        _done(hwnd, mouse=False)

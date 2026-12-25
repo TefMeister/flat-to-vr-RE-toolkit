@@ -160,6 +160,9 @@ check("judge: still, no disk, cores burning, no poke = still (idle or frozen)",
 check("judge: still, no disk, cores burning, a poke changes nothing = frozen",
       S.judge(dict(still, cpu_cores=2.0, in_front=True, hung=False, poke_answer=0.0))[0] == "frozen")
 check("judge: Windows says not answering = frozen", S.judge(dict(still, hung=True))[0] == "frozen")
+check("judge: the game's own Windows box = dialog, with its text (0.127.0)",
+      S.judge(dict(still, dialog={"title": "Error", "text": ".NET assemblies not found"})) ==
+      ("dialog", "the game shows a Windows box 'Error': .NET assemblies not found"))
 check("judge: still and not in front = paused", S.judge(dict(still, cpu_cores=0.1, in_front=False, hung=False))[0] == "paused")
 check("judge: still, in front, quiet = still", S.judge(dict(still, cpu_cores=0.4, in_front=True, hung=False))[0] == "still")
 check("judge: a spinner keeps it from frozen", S.judge(dict(still, motion=0.004, motion_anywhere=0.02, cpu_cores=2.0, in_front=True))[0] != "frozen")
@@ -212,6 +215,33 @@ with tempfile.TemporaryDirectory() as rt, tempfile.TemporaryDirectory() as here:
     os.makedirs("old-game")
     open(os.path.join("old-game", "KNOWN.md"), "w").close()
     check("known: ...unless it already is a route folder here", K.resolve("old-game") == "old-game")
+    # F-121 (Run 5, 2026-11-06): three Ashes launches ran the STOCK engine with none of our files and passed for a mod
+    # test; every KNOWN.md now starts with a Launch part saying which build and files a launch loads, and how to tell
+    t = K.template("Some Game")
+    check("known: a new KNOWN.md starts with a Launch part (which build, which of our files, the log line that shows it)",
+          "## Launch" in t and t.index("## Launch") < t.index("## Menus") and "log line" in t)
+    body = K.add("old-game", "Launch", "our build logs a version ending in -m")
+    check("known: --add Launch works on an older KNOWN.md without that part", "## Launch" in body and "-m" in body)
+    # 0.135.7 (F-023, F-142): routes and KNOWN.md go to GitHub only from the person's own repo
+    import subprocess as _sp
+    _sp.run(["git", "init", "-q", os.path.join(here, "prof")], capture_output=True)
+    _sp.run(["git", "-C", os.path.join(here, "prof"), "remote", "add", "origin",
+             "https://github.com/SomeoneElse/ai-game-control-profiles.git"], capture_output=True)
+    os.environ["LANES_GH_USER"] = "Newcomer"
+    ok, why = K.share(os.path.join(here, "prof"))
+    check("share: a copy of someone else's repo keeps routes on this PC", not ok and "SomeoneElse" in why)
+    os.environ["LANES_GH_USER"] = "someoneelse"
+    check("share: the person's own repo may be pushed", K.share(os.path.join(here, "prof"))[0])
+    check("share: a plain folder keeps routes on this PC", not K.share(here)[0])
+    os.environ.pop("LANES_GH_USER")
+    # 0.135.2 (F-029): `routes =` naming a side root's copy (<root>-gu) gives way to the clone root's copy
+    for r in ("gb", "gb-gu"):
+        os.makedirs(os.path.join(here, r, "profiles", "routes"))
+    with open(os.path.join(here, "side.conf"), "w", encoding="utf-8") as fh:
+        fh.write("root = %s\nroutes = %s\n" % (os.path.join(here, "gb"), os.path.join(here, "gb-gu", "profiles", "routes")))
+    os.environ["LANES_CONFIG"] = os.path.join(here, "side.conf")
+    check("known: a routes folder in a side root gives way to the clone root's copy",
+          os.path.normpath(K.routes_root()) == os.path.normpath(os.path.join(here, "gb", "profiles", "routes")))
     os.chdir(_keep[2])
 for _k, _v in zip(("LANES_ROUTES", "LANES_CONFIG"), _keep[:2]):
     os.environ.pop(_k, None) if _v is None else os.environ.__setitem__(_k, _v)
@@ -263,6 +293,36 @@ check("a real load (still picture, hard reads, no answer) is still loading",
 
 # 0.119.0: each tool sees real pixels at any display scaling (Developer PC at 200 %, 2026-11-19 / 20)
 _here = os.path.dirname(os.path.abspath(__file__))
+# F-090: frames are timed only while the game is in play, never on a paused or still picture
+import state_o_matic as SOM
+check("measure: gameplay may be timed", SOM.ok_to_measure("gameplay")[0])
+check("measure: a still picture may not (a paused game looks still)", not SOM.ok_to_measure("still")[0])
+check("measure: a pause menu or box may not", not SOM.ok_to_measure("dialog")[0] and not SOM.ok_to_measure("menu or loading screen")[0])
+check("measure: the game's log saying paused wins over a moving picture",
+      not SOM.ok_to_measure("moving", {"paused": True})[0])
+# F-120 (2026-11-06): in VR the desktop window can stand still while the headset gets every frame; a frozen or still
+# verdict first asks for a heartbeat log the game's states.json names
+with tempfile.TemporaryDirectory() as _hd:
+    _hb = os.path.join(_hd, "heartbeat.log")
+    open(_hb, "w").write("alive: 15.2 ms avg\n")
+    alive, why = SOM.vr_alive({"alive_log": _hb})
+    check("vr: a fresh heartbeat log named in states.json means alive", alive and "heartbeat" in why)
+    os.utime(_hb, (1, 1))
+    check("vr: an old heartbeat log does not", not SOM.vr_alive({"alive_log": _hb})[0])
+    check("vr: no heartbeat named: no sign", not SOM.vr_alive({})[0])
+    # F-508 (0.138.1): the desktop window does not even answer Windows, and the game runs on in the headset
+    import mom_window as _W
+    _was = _W.hung, SOM.game_dialog
+    _W.hung, SOM.game_dialog = (lambda h: True), (lambda h: None)
+    try:
+        os.utime(_hb, None)
+        _st, _why, _sg = SOM.observe(0, 1, {"alive_log": _hb, "checkpoints": {}})
+        check("vr: a window that does not answer with a fresh heartbeat is vr, not frozen", _st == "vr" and "headset" not in _st
+              and _sg.get("vr_alive"))
+        os.utime(_hb, (1, 1))
+        check("... and with an old heartbeat it is frozen", SOM.observe(0, 1, {"alive_log": _hb, "checkpoints": {}})[0] == "frozen")
+    finally:
+        _W.hung, SOM.game_dialog = _was
 for _tool in ("menu_o_matic.py", "state_o_matic.py", "move_o_matic.py"):
     _code = ("import sys, runpy\nsys.argv = ['x', '--help']\nsys.path.insert(0, %r)\n"
              "try:\n    runpy.run_path(%r, run_name='__main__')\nexcept SystemExit:\n    pass\n"
@@ -286,6 +346,49 @@ with tempfile.TemporaryDirectory() as _d:
     with open(_log, "w", encoding="utf-8") as _f:
         _f.write("[info] [Thread.cpp:42] Suspending 1\n" * 76 + "[info] [Thread.cpp:60] Resuming 1\n" * 76 + "textures have been setup\n")
     check("frozen cause: a good start (as many let go as paused, textures set up) = no known cause", S.frozen_cause(_d, now=_old) is None)
+
+# 0.130.0: a VR mod's two eyes side by side with bars is not a cutscene; a real cinema frame still is
+import random as _rnd  # noqa: E402
+_rnd.seed(1)
+_eye = Image.new("RGB", (400, 300), "black")
+_dr = ImageDraw.Draw(_eye)
+for _i in range(60):
+    _x, _y = _rnd.randint(0, 380), _rnd.randint(0, 280)
+    _dr.rectangle((_x, _y, _x + 20, _y + 20), fill=(_rnd.randint(40, 255),) * 3)
+_sbs = Image.new("RGB", (800, 400), "black")
+_sbs.paste(_eye, (0, 50))
+_sbs.paste(_eye, (400, 50))
+_cine = Image.new("RGB", (800, 400), "black")
+_cine.paste(_eye.resize((800, 300)), (0, 50))
+check("side by side: two eyes with bars are seen as a VR mirror", S.side_by_side(_sbs) and S.letterbox(_sbs))
+check("side by side: a cinema frame is not", not S.side_by_side(_cine))
+check("side by side: bars over two eyes are not called a cutscene",
+      S.judge({"letterbox": True, "side_by_side": True, "motion": 0.3, "motion_anywhere": 0.5})[0] != "cutscene")
+check("side by side: bars over a cinema frame still are",
+      S.judge({"letterbox": True, "side_by_side": False, "motion": 0.3, "motion_anywhere": 0.5})[0] == "cutscene")
+
+# 0.130.0: a dated text is dated once, a retry adds nothing, the number-pad dot key exists
+import mom_known as _K  # noqa: E402
+import mom_window as _W  # noqa: E402
+with tempfile.TemporaryDirectory() as _kd:
+    _K.ensure(_kd)
+    _K.add(_kd, "Hazards", "2026-12-05: the marker key is numpad dot")
+    _b = _K.add(_kd, "Hazards", "2026-12-05: the marker key is numpad dot")
+    _hits = [l for l in _b.split("\n") if "numpad dot" in l]
+    check("known --add: a text that starts with a date is dated once", len(_hits) == 1 and _hits[0].count("2026-12-05") == 1)
+    check("known --add: the same line again is not added twice", len(_hits) == 1)
+check("the number-pad dot key is in the key table",
+      any(isinstance(v, dict) and "numpaddot" in v for v in vars(_W).values()))
+
+# 0.135.1 (F-096): a turn to the left ("-300,0") is a value, not an option
+import subprocess as _sp  # noqa: E402
+# 0.135.7: a scratch state folder, so a game session running on this PC (its clash lock) does not answer instead
+with tempfile.TemporaryDirectory() as _sd:
+    _r = _sp.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "move_o_matic.py"), "turn",
+                  "NoSuchWindowForTheTest", "-300,0"], capture_output=True, text=True,
+                 env=dict(os.environ, LANES_STATE_DIR=_sd))
+check("turn takes a negative number pair (a left turn) as its value",
+      "no visible window" in (_r.stdout + _r.stderr) and "unrecognized" not in (_r.stdout + _r.stderr))
 
 print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

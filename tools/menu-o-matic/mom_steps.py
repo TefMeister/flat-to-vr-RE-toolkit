@@ -65,9 +65,13 @@ def record_steps(window_title, frames_dir):
             down = wparam in (WM_KEYDOWN, WM_SYSKEYDOWN)
             grey = bool(k.flags & LLKHF_EXTENDED)
             if grey and k.vkCode in (START_VK, STEP_VK, STOP_VK):
-                if down:
+                game = W.find_window(window_title)
+                count, keep = W.control_key(bool(game), bool(game) and W.in_front(game))
+                if down and count:
                     post({START_VK: "start", STEP_VK: "step", STOP_VK: "stop"}[k.vkCode])
-                return 1                                   # the three control keys never reach the game
+                if keep:
+                    return 1                               # the three control keys never reach the game
+                return user32.CallNextHookEx(None, code, wparam, lparam)
             if state["started"] and (INCLUDE_INJECTED or not (k.flags & LLKHF_INJECTED)):
                 name = names.get((k.scanCode, grey))
                 if name and down and state["armed"] and state["key"] is None:

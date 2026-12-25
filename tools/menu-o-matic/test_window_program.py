@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 import mom_window as W  # noqa: E402
 
 FAILS = []
+SKIPPED = []
 CHAT_TITLE, GAME_TITLE = "Fallout 3/NV VR | chat thread (test)", "Fallout test game (test)"
 START_WAIT_S = 15
 
@@ -32,6 +33,11 @@ r.after(60000, r.destroy)
 r.after(300, lambda: (r.lift(), r.focus_force()) if "chat" in title else None)
 r.mainloop()
 '''
+
+
+def skip(name, why):
+    print(f"skip {name}: could not be set up ({why})")
+    SKIPPED.append(name)
 
 
 def check(name, cond, extra=""):
@@ -70,9 +76,15 @@ def covered_window_check():
             hwnd = W.find_window("COVERTEST-GAME", exe="")
         time.sleep(1.0)
         check("a window under an always-on-top one counts as covered", bool(hwnd) and W.covered(hwnd))
-        img = W.capture(hwnd)
-        px = img.getpixel((img.width // 2, img.height // 2))
-        check("and its capture is its own picture, not the one on top", px[0] > 200 and px[2] < 60, str(px))
+        # its own picture (red), or - when Windows gives it none - a refusal; never the blue window on top, never
+        # black (F-367, Build PC 2026-12-11: PrintWindow gave black for this test window there)
+        try:
+            img = W.capture(hwnd)
+            px = img.getpixel((img.width // 2, img.height // 2))
+            check("and its capture is its own picture, not the one on top", px[0] > 200 and px[2] < 60, str(px))
+        except W.NotInFront as e:
+            check("and its capture is its own picture, or a refusal saying it has none (never the one on top)",
+                  "no picture of its own" in str(e), str(e))
     finally:
         p.kill()
 
@@ -95,7 +107,14 @@ def main():
         if not (chat_h and game_h):
             return
         time.sleep(0.8)
-        check("the chat window is in front", W.in_front(chat_h))
+        # F-094 (2026-12-11, the Workshop): Windows refuses to bring a window to the front for a program started in the
+        # background, so on such a PC the pretend chat window stays behind. That is the test's setting-up failing, not
+        # the tool: the two checks that need it in front say "could not be set up" and are not counted.
+        front = W.in_front(chat_h)
+        if front:
+            check("the chat window is in front", True)
+        else:
+            skip("the chat window is in front", "Windows would not put the test's chat window in front")
         check("program_of names each program",
               W.program_of(chat_h) == os.path.basename(sys.executable).lower() and W.program_of(game_h) == "pythonw.exe",
               f"{W.program_of(chat_h)}, {W.program_of(game_h)}")
@@ -107,7 +126,12 @@ def main():
         check("a program name alone finds the game window", W.find_window("pythonw.exe") == game_h)
         check("with exe FalloutNV.exe nothing is found", W.find_window("Fallout", exe="FalloutNV.exe") is None)
         line = W.missing("Fallout", exe="FalloutNV.exe")
-        check("the refusal names the chat window and its program", "chat thread" in line and "belongs to" in line, line)
+        if front:
+            check("the refusal names the chat window and its program", "chat thread" in line and "belongs to" in line,
+                  line)
+        else:
+            skip("the refusal names the chat window and its program", "it names the window in front, and the chat "
+                 "window could not be put there")
 
         # the commands, as the home PC would type them: each refused, nothing reaches the chat window
         for cmd in (["press", "Fallout", "q"], ["look", "Fallout", os.path.join(tmp, "x.png")],
@@ -132,7 +156,8 @@ def main():
         for p in (chat, game):
             p.kill()
     covered_window_check()
-    print("\nall passed" if not FAILS else f"\n{len(FAILS)} FAILED: {', '.join(FAILS)}")
+    tail = f" ({len(SKIPPED)} could not be set up on this PC: {', '.join(SKIPPED)})" if SKIPPED else ""
+    print(("\nall passed" if not FAILS else f"\n{len(FAILS)} FAILED: {', '.join(FAILS)}") + tail)
     sys.exit(1 if FAILS else 0)
 
 

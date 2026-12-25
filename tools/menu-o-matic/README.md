@@ -47,7 +47,8 @@ setup, done together:
    **Page Down** means "the next key I press is a step": a picture of the game window is taken at that moment and
    the very next key is recorded as the one that gets past the screen; **End** stops (a last picture shows where the
    route ended). Every other key is ignored, so stray presses never reach a route; if something goes wrong, the
-   whole goal is simply recorded again. The three keys never reach the game (grey keys only). Then
+   whole goal is simply recorded again. The three keys never reach the game (grey keys only), and while the game is open
+   they count only in its window: typed in another program they are left to it. Then
    `mark-image route.json N name --region x,y,w,h` turns each step's picture into a checkpoint, so a replay waits
    for that screen and then presses its key. (Until 2026-09-29 the recorder kept every key with its timing and
    used Page Up/Page Down to mark screens; a replay of that shape got stuck on a load screen, and the player asked
@@ -118,6 +119,11 @@ replay costs **no model tokens at all**. The tool stops and saves two small pict
 match in time, and that is the moment a person or an AI needs to look.
 
 No picture of the game is ever stored in a route, only the fingerprints, so routes can be shared publicly.
+
+**A route from somebody else starts nothing unasked** (0.141.2). A launch step may start one of your own Steam games by its
+number (`steam://rungameid/...`). Anything else in it, a program, a script, a web address, stops `run` with exit 5 and
+the exact thing it would start; after the person's yes, `menu_o_matic.py allow route.json` remembers that on this PC
+only. What you write into a route yourself with `add --launch` counts as asked.
 
 ## Recording a route cheaply
 
@@ -208,7 +214,8 @@ python menu_o_matic.py expect route.json N --test red|bright|dark|checkpoint [--
 
 Every command prints one JSON line per event, so another program or an AI can read the result. `run` exits with
 **0** when the route is done, **2** when it got lost, **3** when the game window closed or never opened, **4** when
-the game stopped responding, and **1** for anything else (see "When things go wrong").
+the game stopped responding, **5** when it wants to start something this PC has not been asked about, and **1** for
+anything else (see "When things go wrong").
 
 ## Safety
 
@@ -220,6 +227,25 @@ the game stopped responding, and **1** for anything else (see "When things go wr
 - **Nothing is deleted or changed in the game.** The tool only presses keys and reads the screen.
 - A checkpoint matches only when the patch is close on average **and** no single spot differs a lot, so one changed
   digit ("Col 2" against "Col 3") is enough to tell two screens apart.
+
+## Behind your windows: Backstage (2026-11-25)
+
+With the extra `backstage` on, a route's launch starts Backstage's watcher (`tools/backstage/backstage.py`, PROTOCOL
+section 51): the game's windows go behind yours from the first moment (or off the screen with `backstage_place =
+off_screen` in lanes.conf) and your typing stays in your own window.
+The route's `"exe"` is watched, plus a launch step's `"also_watch": ["ModOrganizer.exe"]` for launchers. Then:
+
+- **Pictures** come from the game's own window (PrintWindow), wherever it is.
+- **`{"pad": "a"}`** presses the kept pretend Xbox pad; `{"pad": "stick 0 1 2"}` holds the left stick forward 2 s
+  (`rstick`, `lt`, `rt` too). A route with pad steps gets the pad plugged in before the game starts and unplugged when
+  a `close` step has closed the game.
+- **Keys**: with `"key_input": "post"` they go to the game window as messages, no focus at all. Real keys still work:
+  the window gets the focus for each press and your window gets it back after; said once.
+- **Mouse steps** bring the window to the top (and back on the screen, off_screen) for that step only; said once.
+- A game that cannot run off the screen: `"backstage": false` in its route starts it the old way.
+
+Games tried on 2026-11-25 (flat): RE2, RE3, RE4 and Village run and take the pad off the screen; The Darkness needs
+the pad kept for the whole run; Fallout New Vegas (TTW) needs `bAlwaysActive=1`. Each game's `KNOWN.md` has its lines.
 
 ## Which inputs a route can hold
 

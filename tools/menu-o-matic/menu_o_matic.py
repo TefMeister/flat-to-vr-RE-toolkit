@@ -24,6 +24,8 @@ For any person or AI that can run a command and (only when needed) look at a pic
     A route's "key_input" says how the game takes keys: "sendinput" (default), "post" (window messages, for
     games SendInput never reaches) or "both".
     routes FOLDER                                              the map: every route of a game, start -> end
+    share                                                      may routes and KNOWN.md go to GitHub from here?
+                                                               only from the person's own repo (exit 0 = yes)
     known  FOLDER [--add SECTION "TEXT"]                       what the game has taught us (KNOWN.md beside the
                                                                routes): read it before every launch; add what
                                                                you learn the same session (mom_known.py)
@@ -60,6 +62,7 @@ HOW TO SPEND LITTLE (the point of the tool; see README.md):
   4. `mark` each screen as you reach it. Next time, `run` replays everything with no pictures at all.
 """
 import argparse
+import re
 import json
 import os
 import sys
@@ -126,6 +129,9 @@ def cmd_windowcheck(a):
     elif ok and v["verdict"] == "windowed" and ok.get("window") == v["window"]:
         v.pop("ask_the_person")
         v["confirmed"] = f"the person confirmed this window on {ok['date']}; no need to ask"
+    hint = W.scaling_hint(hwnd)
+    if hint:
+        v["windows_scaling"] = hint
     say(event="windowcheck", **v)
 
 
@@ -276,8 +282,18 @@ def cmd_add(a):
         route["steps"].append({"key": a.key.lower()})   # 0.119.0: a key step written without pressing it
     else:
         route["steps"].append({"launch": a.launch})
+        import mom_run
+        mom_run.allow({"steps": [{"launch": a.launch}]})    # made here, so it is this PC's own (F-629)
     R.save(route, a.route)
     say(event="add", step=route["steps"][-1])
+
+
+def cmd_allow(a):
+    """After the person's yes: what this route starts may be started on this PC from now on (F-629)."""
+    import mom_run
+    route = R.load(a.route)
+    mom_run.allow(route)
+    say(event="allowed", route=a.route, starts=mom_run.starts(route))
 
 
 def cmd_record(a):
@@ -290,7 +306,7 @@ def cmd_record(a):
     hwnd = __import__("mom_window").find_window(a.window)
     if hwnd and not route.get("window_confirmed"):
         say(event="window", **window_verdict(hwnd))  # confirm with the person before recording
-    say(event="recording", start="Home = start (may be before the game starts)",
+    say(event="recording", start="Home = start (may be before the game starts); while the game is open these keys count only in its window",
         step="Page Down, then the key that gets past this screen", stop="End = stop", pictures=frames_dir)
     steps, final = C.record_steps(a.window, frames_dir)
     route["steps"].extend(C.to_route_steps(steps, final))
@@ -405,18 +421,36 @@ def cmd_routes(a):
     say(event="routes", folder=a.folder, routes=rows)
 
 
+def cmd_share(a):
+    """0.135.7 (F-023, F-142): say whether routes and KNOWN.md may be committed and pushed from this PC"""
+    import mom_known as K
+    ok, why = K.share()
+    print(("SHARE: " if ok else "KEEP LOCAL: ") + why, flush=True)
+    sys.exit(0 if ok else 1)
+
+
 def cmd_known(a):
     """Print what this game has taught us and its route map, or add one dated line to it."""
     import mom_known as K
     try:
         a.folder = K.resolve(a.folder)
+        before = K.ensure(a.folder) if a.add else ""
         if a.add:
-            K.add(a.folder, a.add[0], a.add[1])
+            after = K.add(a.folder, a.add[0], a.add[1])
     except ValueError as e:
         say(event="error", error=str(e))
         sys.exit(1)
+    if a.add:
+        # 0.130.0: say what was added, and only that (the whole file and the route list read as "nothing added",
+        # so a second try doubled the lines, Prototype 2026-12-05)
+        new_lines = [l for l in after.split("\n") if l not in before.split("\n")]
+        print(("ADDED under %s: %s" % (K.match_section(a.add[0]), new_lines[-1])) if new_lines
+              else "ALREADY THERE: the same line is in that section; nothing added", flush=True)
+        ok, why = K.share()
+        say(event="known", folder=a.folder, file=K.path_of(a.folder), added=bool(new_lines), share=ok, save=why)
+        return
     print(K.ensure(a.folder), flush=True)
-    say(event="known", folder=a.folder, file=K.path_of(a.folder), added=bool(a.add))
+    say(event="known", folder=a.folder, file=K.path_of(a.folder), added=False)
     cmd_routes(a)
 
 
@@ -492,6 +526,8 @@ def register_common(sub):
     g.add_argument("--button"); g.add_argument("--key"); s.add_argument("--dialog", default="")
     s.set_defaults(f=cmd_add)
     s = sub.add_parser("routes"); s.add_argument("folder"); s.set_defaults(f=cmd_routes)
+    s = sub.add_parser("share")   # 0.135.7 (F-023): may routes and KNOWN.md go to GitHub from here? exit 0 = yes
+    s.set_defaults(f=cmd_share)
     s = sub.add_parser("known"); s.add_argument("folder"); s.add_argument("--add", nargs=2, metavar=("SECTION", "TEXT"))
     s.set_defaults(f=cmd_known)
     s = sub.add_parser("record"); s.add_argument("window"); s.add_argument("route"); s.add_argument("--frames")
@@ -509,9 +545,10 @@ def register_common(sub):
     s = sub.add_parser("brief"); s.add_argument("route")
     s.add_argument("--why"); s.add_argument("--start"); s.add_argument("--move", action="append")
     s.add_argument("--screen"); s.add_argument("--avoid"); s.add_argument("--end"); s.set_defaults(f=cmd_brief)
+    s = sub.add_parser("allow"); s.add_argument("route"); s.set_defaults(f=cmd_allow)
     s = sub.add_parser("run"); s.add_argument("routes", nargs="+")
     s.add_argument("--from", dest="start", type=int, default=0)
-    s.add_argument("--lost-dir", default="menu-o-matic-lost")
+    s.add_argument("--lost-dir", default=None, help="where a lost step's pictures go (default: the Lanes state folder's menu-o-matic-lost, F-473)")
     s.add_argument("--timeout", type=float, default=DEFAULT_WAIT_TIMEOUT_S)
     g = s.add_mutually_exclusive_group()
     g.add_argument("--check", action="store_true", help="look at every expect on this run")
@@ -592,6 +629,12 @@ def main(doc=__doc__, extra=None):
     if extra:
         extra(sub)
     add_exe_option(sub)
+    # 0.135.1 (F-096): "turn WINDOW -300,0" (a turn to the left) was taken for an option and 154 turns failed quietly in
+    # the RE4 play loop; a number pair with a minus in front is a value, on the top parser and every command's own
+    signed = re.compile(r"^-\d+(?:\.\d+)?(?:,-?\d+(?:\.\d+)?)*$")
+    p._negative_number_matcher = signed
+    for sp in sub.choices.values():
+        sp._negative_number_matcher = signed
     a = p.parse_args()
     import mom_window as W
     set_exe(a)

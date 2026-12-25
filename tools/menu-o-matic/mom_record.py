@@ -98,7 +98,9 @@ def record(hwnd, frames_dir):
         if code == 0:
             k = ctypes.cast(lparam, ctypes.POINTER(KBDLLHOOKSTRUCT)).contents
             down = wparam in (WM_KEYDOWN, WM_SYSKEYDOWN)
-            if k.vkCode in CONTROL_VKS and k.flags & LLKHF_EXTENDED:   # the grey keys, not the number pad
+            count, keep = (W.control_key(W.is_open(hwnd), W.in_front(hwnd))
+                           if k.vkCode in CONTROL_VKS and k.flags & LLKHF_EXTENDED else (False, False))
+            if count:                                      # the grey keys, not the number pad
                 if down and k.vkCode in MARK_KIND:
                     pending_markers.append((time.time() - start, MARK_KIND[k.vkCode]))
                     user32.PostThreadMessageW(thread, WM_APP, 0, 0)
@@ -107,7 +109,8 @@ def record(hwnd, frames_dir):
                     user32.PostThreadMessageW(thread, WM_APP, 0, 0)
                 elif down:
                     user32.PostThreadMessageW(thread, WM_QUIT, 0, 0)
-                return 1                                   # keep these keys away from the game
+                if keep:
+                    return 1                               # keep these keys away from the game
             if (INCLUDE_INJECTED or not (k.flags & LLKHF_INJECTED)) and user32.GetForegroundWindow() == hwnd:
                 name = names.get((k.scanCode, bool(k.flags & LLKHF_EXTENDED)))
                 if name:
@@ -153,13 +156,13 @@ def record(hwnd, frames_dir):
 def play(chunk, hwnd):
     """Replay one recorded chunk with its original timing. Anything still held at the end is released."""
     import mom_window as W
-    if not W.focus(hwnd):
+    if not W._ready(hwnd):
         raise W.NotInFront("the window is not in front; nothing was played")
     held = set()
     try:
         for delay, name, down in chunk:
-            if delay > 0:
-                time.sleep(delay)
+            if W.wait_in_front(hwnd, delay) > 0:         # F-629: the rest would go into somebody else's window
+                raise W.NotInFront("another window came to the front while a recording was played; it was stopped")
             scan, extended = W.KEYS[name]
             W._send(scan, extended, not down)
             (held.add if down else held.discard)(name)
@@ -167,3 +170,4 @@ def play(chunk, hwnd):
         for name in held:
             scan, extended = W.KEYS[name]
             W._send(scan, extended, True)
+        W._done(hwnd)

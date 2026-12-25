@@ -48,6 +48,26 @@ def letterbox(image):
     return True
 
 
+SBS_MAX_DIFF = 18                 # mean difference (0-255) of the two halves below which they are the two eyes of one view
+SBS_MIN_DETAIL = 8                # ... and only when the picture has some detail (a flat black frame is not two eyes)
+
+
+def side_by_side(image):
+    """0.130.0: True when the picture is a VR mod's mirror of the two eyes side by side (Hard Reset VR, 2026-12-03: its
+    window shows both eyes with black bars above and below, and State-o-matiC called gameplay "cutscene")."""
+    t = thumb(image)
+    w, h = t.size
+    band = max(1, int(h * BAR_SHARE))
+    mid = t.crop((0, band, w, h - band))
+    half = mid.width // 2
+    if half < 4:
+        return False
+    left, right = mid.crop((0, 0, half, mid.height)), mid.crop((mid.width - half, 0, mid.width, mid.height))
+    detail = ImageStat.Stat(left).stddev[0]
+    diff = ImageStat.Stat(ImageChops.difference(left, right)).mean[0]
+    return detail >= SBS_MIN_DETAIL and diff <= SBS_MAX_DIFF
+
+
 def motion(images):
     """(share of the picture that changed between consecutive looks, averaged; share that changed at least once).
 
@@ -66,7 +86,10 @@ def motion(images):
 
 def judge(signs):
     """Best guess from the signs. Returns (state, why). States: taught name, 'loading', 'cutscene',
-    'gameplay', 'moving', 'menu or loading screen', 'still', 'frozen', 'paused'."""
+    'gameplay', 'moving', 'menu or loading screen', 'still', 'frozen', 'paused', 'dialog'."""
+    if signs.get("dialog"):   # 0.127.0 (issue #23): the game's own Windows box (state_o_matic.game_dialog)
+        d = signs["dialog"]
+        return "dialog", "the game shows a Windows box %r%s" % (d.get("title", ""), (": " + d["text"]) if d.get("text") else "")
     if signs.get("taught"):
         return signs["taught"], "matches a screen taught during setup"
     if signs.get("hung"):
@@ -99,7 +122,7 @@ def judge(signs):
         return "gameplay", "the picture answers a key"
     if disk is not None and disk >= disk_limit and avg < MOVING_SHARE:
         return "loading", f"reading the disk at {disk:.0f} MB/s while the picture is fairly still"
-    if signs["letterbox"]:
+    if signs["letterbox"] and not signs.get("side_by_side") and not signs.get("bars_are_not_cutscenes"):
         return "cutscene", "black bars at the top and bottom"
     if avg >= MOVING_SHARE:
         if poke is None:
